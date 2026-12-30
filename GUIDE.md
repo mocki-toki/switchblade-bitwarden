@@ -1,36 +1,52 @@
-# Bitwarden Vault for Switchblade 1.0.0
+# Bitwarden Vault for Switchblade 1.1.0
 
 [Overview](README.md) · [Commands](#commands) · [Keyboard and preferences](#keyboard-and-preferences) · [Build and verification](#build-and-verification)
 
-This independent macOS extension uses Switchblade schema 2 and plugin ABI 1. Switchblade draws every view, including forms, action menus, search results and the detail panel. The included windowless Swift service invokes the official Bitwarden CLI. This project is unaffiliated with Bitwarden, Raycast and Switchblade. The screenshots in [previews](previews/) use a separate profile with synthetic data.
+Switchblade renders the search results, forms, action menus and detail panel. A local helper written in Blood runs the official Bitwarden CLI because the [WASM sandbox cannot launch `bw`](https://github.com/anomalyco/switchblade/issues/230). This independent project is unaffiliated with Bitwarden, Raycast and Switchblade. The [screenshots](previews/) use synthetic data.
 
 ## Install or update
 
-Use macOS 15+ on Apple Silicon and [Switchblade](https://anoma.ly/switchblade/) in `/Applications` with its default profile. The extension runs the official `bitwarden-cli` through a local helper because Switchblade’s WASM sandbox cannot launch `bw`. Tested with Switchblade 0.1.9 and Bitwarden CLI 2026.10.0.
+Use the default [Switchblade](https://anoma.ly/switchblade/) profile and Node.js 22 or later. The helper needs the official Bitwarden CLI with its JavaScript entry point. Standalone `bw` executables are unsupported. Use a test account during the preview.
 
-Run the [install command](README.md#install) as the logged-in user, without `sudo`. The helper needs the [Homebrew](https://brew.sh/) packages `bitwarden-cli` and `node` under `/opt/homebrew`. If you already have Homebrew, you can install missing packages in the same step:
+| Target | Requirements |
+| --- | --- |
+| macOS 15+, Apple Silicon | Switchblade in `/Applications` and the [Homebrew](https://brew.sh/) packages `node` and `bitwarden-cli` under `/opt/homebrew`. The helper is ad-hoc signed. Gatekeeper may block it because it has no Apple notarization. |
+| Linux x86-64-v3 | glibc 2.38+, GTK 3, AT-SPI 2, logind, a systemd user manager and a graphical session with D-Bus. Put `switchblade` and `node` on PATH. Install `@bitwarden/cli` using npm. |
+| Windows 11 x64 (x86-64-v3) | **Experimental.** The helper is unsigned and has not been run on Windows. Put `switchblade.exe` on PATH or in `%LOCALAPPDATA%\Programs\Switchblade`. Requires Node.js, npm `@bitwarden/cli`, Windows PowerShell and Task Scheduler. |
+
+On Linux or Windows, use `npm install -g @bitwarden/cli` with a user-writable npm prefix. Run the [install command](README.md#install) as the logged-in user without administrator privileges. On macOS, if you already have Homebrew, you can install missing packages in the same step:
 
 ```sh
-curl -fsSL --proto '=https' https://github.com/mocki-toki/switchblade-bitwarden/releases/download/v1.0.0/install.sh | sh -s -- --with-deps
+curl -fsSL --proto '=https' https://github.com/mocki-toki/switchblade-bitwarden/releases/download/v1.1.0/install.sh | sh -s -- --with-deps
 ```
 
-The installer never installs Homebrew or Switchblade. Use `--check` instead to validate the build and dependencies without installing. Type `bw` in Switchblade to begin. For updates, use the command from the new release. Updates preserve pairing and preferences. A running helper finishes its session before launchd starts the replacement.
+Type `bw` in Switchblade to begin. To upgrade from the macOS 1.0.0 preview, finish any pending edits, run `bwlock`, then use the new install command. The installer restarts the helper and preserves the pairing key, encrypted preferences and metadata cache. Unlock again after updating.
 
 ## Verify the download
 
-This preview uses ad-hoc signatures and has no Apple notarization. Gatekeeper may block it. Tests used a synthetic vault. Use a test account while evaluating the preview.
+The one-line commands execute the download immediately. To inspect the installer first, download the script and its matching `.sha256` file from [the 1.1.0 release](https://github.com/mocki-toki/switchblade-bitwarden/releases/tag/v1.1.0). Run the following in the download directory:
 
-The one-line command runs the downloaded script immediately. To inspect it first, download `install.sh` and `install.sh.sha256` from [the 1.0.0 release](https://github.com/mocki-toki/switchblade-bitwarden/releases/tag/v1.0.0). In the download directory, run:
+**macOS and Linux**
 
 ```sh
-shasum -a 256 -c install.sh.sha256 && sh install.sh --check
+# macOS
+shasum -a 256 -c install.sh.sha256
+# Linux
+sha256sum -c install.sh.sha256
 ```
 
-The checksum detects corruption. For independent verification, compare the SHA-256 digest with a trusted copy from another channel. If the check passes and you trust the release, run `sh install.sh`. The script contains the complete installer, including the extension and helper. GitHub’s automatically generated source archives contain the documentation and screenshots only.
+**Windows PowerShell**
+
+```powershell
+$expected = (Get-Content .\install.cjs.sha256 -Raw).Split(' ')[0]
+if ((Get-FileHash .\install.cjs -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
+```
+
+The checksum detects corruption. For independent verification, compare the digest with a trusted copy from another channel. If you trust the download, run `sh install.sh --check` or `node install.cjs --check` to validate the pack and dependencies. Omit `--check` to install. Use `--licenses` to show the bundled notices. GitHub’s automatic source archives contain documentation and screenshots only.
 
 ## Uninstall
 
-Run `bwlock` in Switchblade, then run `sh install.sh --uninstall` from the folder containing the downloaded installer. This removes the pack, helper and LaunchAgent. It leaves Homebrew packages, the CLI profile and the extension's private data (`~/.local/share/switchblade/plugin-bitwarden.secrets` and `~/.local/share/switchblade/bitwarden-state/`) intact. Removing the pack inside Switchblade alone leaves the helper installed.
+Run `bwlock` in Switchblade. If you also want to sign out of the CLI and clear the encrypted item cache and favorites, use `bwlogout` first. From the download directory, run `sh install.sh --uninstall` or `node install.cjs --uninstall`. This removes the extension, helper and startup registration. It preserves dependencies, the CLI profile, pairing and private settings. Removing the extension inside Switchblade alone leaves the helper installed.
 
 ## Commands
 
@@ -51,31 +67,32 @@ Run `bwlock` in Switchblade, then run `sh install.sh --uninstall` from the folde
 ## Keyboard and preferences
 
 - Return uses the action in the footer. ⌘K lists other actions for the selected row and the vault. ⌘R syncs vault, code and Send lists. Escape goes back or dismisses the command. In forms use Tab or ↑/↓ to move, ←/→ to choose an option and Space to toggle a checkbox. ⌘Delete clears the current input.
-- In `bw`, choose **Filter by Folder**, **Edit Item** or **Extension Preferences** from ⌘K. The filter applies before pagination. Use the last row or ⌘K to change pages. A star marks a favorite. Local favorites and order are saved on this Mac; the Favorite checkbox in Edit Item changes the Bitwarden item itself.
+- Use Ctrl in place of ⌘ for actions and refresh on Linux and Windows. In `bw`, open **Filter by Folder**, **Edit Item** or **Extension Preferences** from the action menu. The filter applies before pagination. Use the last row or the action menu to change pages. A star marks a favorite. Local favorites and their order are saved on this device. The Favorite checkbox in Edit Item changes the Bitwarden item itself.
 - Select a field to copy, paste, reveal a masked value, open a website or toggle the detail panel. Reveals time out after 15 seconds. Protected items require confirmation. Leave secret fields blank in Edit Item to preserve them. Switchblade clears secret inputs on submission; re-enter any changed secrets after a validation error. The editor fetches the latest revision before saving and rejects conflicting changes. Existing SSH key material, passkeys, linked fields and unedited metadata are passed through to the CLI.
 - Preferences control the primary item/code actions, quick generation, closing after copy, clipboard timeout, vault timeout, automatic sync, active-tab matching, encrypted cache, generator preview and optional server CA certificate. The default is **Show Details** for vault items and **Copy** for codes. Quick generation starts in **Copy** mode; use **Copy and Paste to Active App** to opt into automatic insertion.
 
 ## Integration and limits
 
-- The service uses the Homebrew CLI at `/opt/homebrew/bin/bw`, its current account and its configured server. If signed out, enter the API client ID and secret and optionally a server URL and CA certificate. API credentials are used for that login only. Unlock and reprompt replace earlier CLI sessions for this profile. The desktop app has its own lock state.
-- The master password goes to the CLI through standard input. The session stays in memory. The default timeout is 15 minutes; Mac lock, sleep and user switching clear the session. Cached item metadata is authenticated and encrypted with a password-derived key and is used only after a successful unlock for the same account. Preferences and favorite IDs use a separate installation key. The cache excludes passwords, TOTP seeds, full card numbers, full URIs, notes, custom values and Send data.
-- Clipboard writes are concealed, transient and local to this Mac. They expire after 30 seconds by default if unchanged. Paste requires Accessibility permission for the local service and a focused field supporting selected-text insertion. If the original app is no longer active or insertion is unavailable, the value is copied temporarily and a message explains the fallback. No simulated keystrokes or permission prompts are used.
+- The helper uses the CLI account and its configured server. If signed out, enter the API client ID and secret and optionally a server URL and CA certificate. Unlock and reprompt replace earlier CLI sessions for this profile. The desktop app has its own lock state.
+- The helper sends the master password to the CLI process through standard input. The session stays in memory. The default timeout is 15 minutes. The helper listens for screen lock and sleep notifications. After unlocking, cached item metadata for the same account can appear while sync runs in the background. A password-derived key protects cached metadata. Preferences and favorite IDs use a separate installation key. The cache excludes passwords, TOTP seeds, full card numbers, full URIs, notes, custom values and Send data.
+- Clipboard entries expire after 30 seconds by default if unchanged. macOS uses the local pasteboard with concealed and transient markers. Linux uses GTK clipboard privacy hints, which some clipboard managers ignore. Windows requests exclusion from clipboard history and cloud sync. When direct insertion is unavailable, the helper temporarily copies the value and displays a notification. Insertion needs a compatible focused control and macOS Accessibility permission, Linux AT-SPI access or a native Windows Edit control.
 - Switchblade controls row layout and keyboard shortcuts. It flattens section headings, uses system symbols, and provides no inline search dropdown, date picker or file picker to this plugin. Use ⌘K for filters, absolute paths or `~/` for files, and ISO 8601 for custom dates. Text areas support multiple lines with Shift+Return. Forms and views have a 32 KiB transport budget. Long previews can be abbreviated; copy retrieves the full field. The CLI may require Premium for file Sends. File preview and download are separate accesses. The receiver honors the CLI's trusted-domain checks; interactive email verification is unsupported. Re-enter a protected Send's password to edit it, or remove protection explicitly.
 - Saving and destructive actions use an acknowledgment before dispatch. Dismissing the view before the acknowledgment cancels dispatch. Once Bitwarden has accepted a write, closing the launcher cannot undo it. Verify the vault before retrying an interrupted operation.
 
 ## Local service
 
-`local.simon.switchblade.bitwarden` is a per-user launchd job activated at `127.0.0.1:54783`. The WASM guest is restricted to that HTTP destination. Payloads use ChaCha20-Poly1305, one-time challenges and request-bound responses. The private pairing file is `~/.local/share/switchblade/plugin-bitwarden.secrets` (0600). Processes able to read this account's private files are inside the trust boundary. Switchblade's Reset Plugin Data also removes the pairing file; reprovision and restart the service after a reset.
+The installer registers a per-user launchd job on macOS, a systemd user unit on Linux or a logon task on Windows. The helper listens on `127.0.0.1:54783`. The WASM guest can only send HTTP requests to this address. Payloads use ChaCha20-Poly1305, one-time challenges and request-bound responses.
+
+The pairing file is `~/.local/share/switchblade/plugin-bitwarden.secrets`. Encrypted settings and metadata live in `~/.local/share/switchblade/bitwarden-state/`. On Windows, `~` means your user profile. Keep these files private. Processes that can read them are inside the trust boundary. Switchblade's **Reset Plugin Data** can remove the key needed to read the encrypted settings.
 
 ## Build and verification
 
-The following steps require the separate development source tree. Use Swift, Python 3.9+, rustup stable with `wasm32-unknown-unknown` and the Rust documentation component. Run `zsh build.sh /absolute/path/to/output` and `python3 release.py /absolute/path/to/output /absolute/path/to/releases`. The build checks both executable signatures and validates `pack/` with `switchblade ext validate`. Packaging produces a ZIP with third-party notices, a self-contained `install.sh` embedding that ZIP, and separate SHA-256 files for both artifacts. Only the installer generates a pairing key.
+The helper uses Blood 0.0.26 with native OS adapters. The Rust WASM guest handles events, timers and encrypted communication using Switchblade schema 2 and plugin ABI 1. The installer selects the helper for your platform and generates a pairing key locally on first install.
 
-For isolated tests, use a separate directory and a Python environment with `wasmtime` and `cbor2`:
+Switchblade 0.1.17 validated all 11 commands on macOS and Linux. Both targets passed the Wasmtime integration suite with a synthetic vault. CLI checks used Bitwarden CLI 2026.10.0.
 
-```sh
-zsh build.sh /absolute/path/to/fixture fixture
-python3 tests/installer.py /absolute/path/to/fixture
-```
+- **macOS:** Tested the HTTPS installer, launchd, upgrades, rollback and removal in an isolated profile. Verified compatibility with encrypted preferences and cached metadata from 1.0.0.
+- **Linux:** Tested installation, upgrades and removal in a container. Verified the unit with `systemd-analyze` and used a test controller to start the service. Checked GTK/X11 clipboard privacy hints and clearing on a simulated D-Bus lock signal. Startup under a real systemd user session and Wayland remain unverified.
+- **Windows:** Cross-compiled the helper and tested the Node.js input bridge and mocked task configuration. Windows installation, access controls, clipboard and locking remain unverified.
 
-The test starts a temporary loopback HTTPS server, pipes the fixture installer through `curl` to `sh`, checks installation, updates, rollback and removal, and runs `test_plugin.py`. The test service uses port 54784, its own pairing file, a synthetic CLI and a named pasteboard. Browser opening and Accessibility insertion are simulated in this build. Production accounts and the general pasteboard are excluded from the test suite.
+Real account changes, external Send transfers, direct text insertion and physical sleep and lock events still need testing.

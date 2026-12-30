@@ -4,19 +4,25 @@
 
 Use Bitwarden passwords, Send, and one-time codes right in Switchblade.
 
-Type `bw` in Switchblade. Press <kbd>Return</kbd> to open a login, <kbd>⌘ K</kbd> for actions or <kbd>⌘ R</kbd> to sync.
+Type `bw` in Switchblade. Press <kbd>Enter</kbd> to open a login, <kbd>⌘ K</kbd> for actions or <kbd>⌘ R</kbd> to sync. Use <kbd>Ctrl</kbd> on Linux and Windows.
 
 ## Install
 
-Requires macOS 15+ on Apple Silicon, [Switchblade](https://anoma.ly/switchblade/) in Applications and the Homebrew packages `bitwarden-cli` and `node`.
+**[1.1.0 preview](https://github.com/mocki-toki/switchblade-bitwarden/releases/tag/v1.1.0)** · Requires [Switchblade](https://anoma.ly/switchblade/), Node.js 22+ and the official Bitwarden CLI. [Check requirements and verify the download](GUIDE.md#install-or-update).
 
-**[1.0.0 preview](https://github.com/mocki-toki/switchblade-bitwarden/releases/tag/v1.0.0)** · Ad-hoc signed, without Apple notarization. [Verify the download](GUIDE.md#verify-the-download).
+**macOS 15+ (Apple Silicon) and Linux x64** · The macOS helper is ad-hoc signed and has no Apple notarization.
 
 ```sh
-curl -fsSL --proto '=https' https://github.com/mocki-toki/switchblade-bitwarden/releases/download/v1.0.0/install.sh | sh
+curl -fsSL --proto '=https' https://github.com/mocki-toki/switchblade-bitwarden/releases/download/v1.1.0/install.sh | sh
 ```
 
-The installer adds the extension and its local helper. [Install missing dependencies](GUIDE.md#install-or-update).
+**Windows 11 x64 (experimental)** · Unsigned and untested on Windows. Run in Command Prompt:
+
+```bat
+curl.exe -fsSL --proto "=https" https://github.com/mocki-toki/switchblade-bitwarden/releases/download/v1.1.0/install.cjs | node -
+```
+
+Each installer adds the extension and its local helper. Use a test account during the preview.
 
 ## Shortcuts
 
