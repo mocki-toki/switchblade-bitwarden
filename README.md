@@ -2,7 +2,7 @@
 
 # Bitwarden Vault for Switchblade
 
-An independent macOS extension to search logins, copy one-time codes, generate passwords and share files with Bitwarden Send.
+Use Bitwarden passwords, Send, and one-time codes right in Switchblade.
 
 Type `bw` in Switchblade. Press <kbd>Return</kbd> to open a login, <kbd>⌘ K</kbd> for actions or <kbd>⌘ R</kbd> to sync.
 
